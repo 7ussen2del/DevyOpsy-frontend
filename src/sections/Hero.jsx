@@ -1,6 +1,8 @@
 import './Hero.css'
+import { Link } from 'react-router-dom'
 import { ArrowIcon } from '../components/icons'
 import { HERO_PIPELINE } from '../data/content'
+import { ROUTES } from '../routes'
 
 export default function Hero() {
   return (
@@ -16,9 +18,9 @@ export default function Hero() {
             CI/CD pipelines, or Kubernetes infrastructure.
           </p>
           <div className="hero-actions">
-            <a className="btn btn-primary" href="/register">
+            <Link className="btn btn-primary" to={ROUTES.register}>
               Get Started <ArrowIcon />
-            </a>
+            </Link>
             <a className="btn btn-secondary" href="#how-it-works">Explore How It Works</a>
           </div>
         </div>

@@ -1,4 +1,5 @@
 import './Footer.css'
+import { Link } from 'react-router-dom'
 import Logo from '../components/Logo'
 import { FOOTER_LINKS } from '../data/content'
 
@@ -18,7 +19,9 @@ export default function Footer() {
           </div>
           <nav className="footer-nav" aria-label="Footer">
             {FOOTER_LINKS.map((l) => (
-              <a key={l.href} href={l.href}>{l.label}</a>
+              l.href.startsWith('/')
+                ? <Link key={l.href} to={l.href}>{l.label}</Link>
+                : <a key={l.href} href={l.href}>{l.label}</a>
             ))}
             {/* Placeholder: replace with the real repository URL when it exists. */}
             <a href="#" aria-label="DevyOpsy on GitHub (link placeholder)" onClick={(e) => e.preventDefault()}>

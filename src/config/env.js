@@ -1,0 +1,10 @@
+// Service configuration. Components and services import from here instead of
+// reading import.meta.env or hardcoding URLs.
+
+const stripTrailingSlash = (url) => url.replace(/\/+$/, '')
+
+// Users (Auth) service. Default matches the local compose setup documented in
+// FRONTEND_ENDPOINTS.md.
+export const USERS_API_URL = stripTrailingSlash(
+  import.meta.env.VITE_USERS_API_URL || 'http://localhost:8001',
+)

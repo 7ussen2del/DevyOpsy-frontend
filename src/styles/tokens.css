@@ -35,6 +35,10 @@
   --color-border-strong: #d6cfcd;
   --color-line: #b9afad;
 
+  /* Feedback (form errors) */
+  --color-danger: #a8283a;
+  --color-danger-tint: #fbeced;
+
   /* Logo */
   --logo-ink: #191719;
   --logo-accent: #702b3b;
@@ -72,6 +76,9 @@
     --color-border-strong: #4a4d54;
     --color-line: #565961;
 
+    --color-danger: #f0909d;
+    --color-danger-tint: #3b2a2e;
+
     --logo-ink: #f1f1f1;
     --logo-accent: #b8566e;
   }
@@ -98,6 +105,9 @@
   --color-border: #3c3f45;
   --color-border-strong: #4a4d54;
   --color-line: #565961;
+
+  --color-danger: #f0909d;
+  --color-danger-tint: #3b2a2e;
 
   --logo-ink: #f1f1f1;
   --logo-accent: #b8566e;

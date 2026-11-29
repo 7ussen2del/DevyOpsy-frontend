@@ -1,28 +1,34 @@
-import Header from './sections/Header'
-import Hero from './sections/Hero'
-import ProductPreview from './sections/ProductPreview'
-import HowItWorks from './sections/HowItWorks'
-import Runtimes from './sections/Runtimes'
-import Environments from './sections/Environments'
-import Features from './sections/Features'
-import FinalCta from './sections/FinalCta'
-import Footer from './sections/Footer'
+import { useEffect } from 'react'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import GuestOnly from './auth/GuestOnly'
+import LandingPage from './pages/LandingPage'
+import LoginPage from './pages/LoginPage'
+import RegisterPage from './pages/RegisterPage'
+import { ROUTES } from './routes'
+
+// Client-side navigation keeps the scroll position; start new pages at the top
+// (in-page #anchors are left to the browser).
+function ScrollToTop() {
+  const { pathname, hash } = useLocation()
+  useEffect(() => {
+    if (!hash) window.scrollTo(0, 0)
+  }, [pathname, hash])
+  return null
+}
 
 export default function App() {
   return (
     <>
-      <a className="skip-link" href="#main">Skip to content</a>
-      <Header />
-      <main id="main">
-        <Hero />
-        <ProductPreview />
-        <HowItWorks />
-        <Runtimes />
-        <Environments />
-        <Features />
-        <FinalCta />
-      </main>
-      <Footer />
+      <ScrollToTop />
+      <Routes>
+        <Route path={ROUTES.home} element={<LandingPage />} />
+        <Route element={<GuestOnly />}>
+          <Route path={ROUTES.login} element={<LoginPage />} />
+          <Route path={ROUTES.register} element={<RegisterPage />} />
+        </Route>
+        {/* Future authenticated routes go inside <Route element={<RequireAuth />}> */}
+        <Route path="*" element={<Navigate to={ROUTES.home} replace />} />
+      </Routes>
     </>
   )
 }

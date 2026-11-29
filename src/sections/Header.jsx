@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import './Header.css'
 import Logo from '../components/Logo'
 import { CloseIcon, MenuIcon } from '../components/icons'
 import { NAV_LINKS } from '../data/content'
+import { ROUTES } from '../routes'
 
 export default function Header() {
   const [scrolled, setScrolled] = useState(false)
@@ -37,8 +39,8 @@ export default function Header() {
           ))}
         </nav>
         <div className="nav-actions">
-          <a className="link-signin" href="/login">Sign In</a>
-          <a className="btn btn-primary btn-sm" href="/register">Get Started</a>
+          <Link className="link-signin" to={ROUTES.login}>Sign In</Link>
+          <Link className="btn btn-primary btn-sm" to={ROUTES.register}>Get Started</Link>
         </div>
         <button
           className="nav-toggle"
@@ -59,8 +61,8 @@ export default function Header() {
           </a>
         ))}
         <div className="menu-actions">
-          <a className="btn btn-secondary" href="/login">Sign In</a>
-          <a className="btn btn-primary" href="/register">Get Started</a>
+          <Link className="btn btn-secondary" to={ROUTES.login}>Sign In</Link>
+          <Link className="btn btn-primary" to={ROUTES.register}>Get Started</Link>
         </div>
       </div>
     </header>

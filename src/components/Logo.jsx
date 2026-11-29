@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom'
+
 // Original DevyOpsy symbol. Colours come from the --logo-* theme tokens
 // (see styles/base.css), so the mark stays legible in both themes.
 export function LogoMark({ className, ...props }) {
@@ -15,14 +17,20 @@ export function LogoMark({ className, ...props }) {
   )
 }
 
-// Symbol + live-text wordmark.
+// Symbol + live-text wordmark. A path such as "/" navigates inside the app;
+// "#top" stays an in-page anchor.
 export default function Logo({ href = '#top' }) {
-  return (
-    <a className="brand" href={href} aria-label="DevyOpsy home">
+  const content = (
+    <>
       <LogoMark />
       <span>
         Devy<span className="brand-accent">Opsy</span>
       </span>
-    </a>
+    </>
+  )
+  return href.startsWith('/') ? (
+    <Link className="brand" to={href} aria-label="DevyOpsy home">{content}</Link>
+  ) : (
+    <a className="brand" href={href} aria-label="DevyOpsy home">{content}</a>
   )
 }
