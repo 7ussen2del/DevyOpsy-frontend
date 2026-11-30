@@ -72,3 +72,7 @@
   .app-list li { grid-template-columns: minmax(0, 1fr); }
   .app-list li .build-status { justify-self: start; }
 }
+
+/* Application names on the dashboard link to the details page. */
+.app-name.app-row-link { display: inline-block; }
+.app-row-link:hover { color: var(--color-accent-text); text-decoration: underline; text-underline-offset: 3px; }

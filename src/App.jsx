@@ -5,7 +5,14 @@ import RequireAuth from './auth/RequireAuth'
 import useAuth from './auth/useAuth'
 import SessionLoading from './components/auth/SessionLoading'
 import WorkspaceLayout from './layouts/WorkspaceLayout'
+import AccountSettingsPage from './pages/AccountSettingsPage'
+import ApplicationLayout from './pages/ApplicationLayout'
+import ApplicationOverviewPage from './pages/ApplicationOverviewPage'
+import ApplicationsListPage from './pages/ApplicationsListPage'
+import CreateApplicationPage from './pages/CreateApplicationPage'
 import DashboardPage from './pages/DashboardPage'
+import EditApplicationPage from './pages/EditApplicationPage'
+import EnvVarsPage from './pages/EnvVarsPage'
 import LandingPage from './pages/LandingPage'
 import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
@@ -43,7 +50,15 @@ export default function App() {
           {/* Every private page nests inside the shared workspace layout. */}
           <Route element={<WorkspaceLayout />}>
             <Route path={ROUTES.dashboard} element={<DashboardPage />} />
-            {/* Later groups: applications, createApplication, accountSettings (see layouts/navigation.js) */}
+            <Route path={ROUTES.applications} element={<ApplicationsListPage />} />
+            <Route path={ROUTES.createApplication} element={<CreateApplicationPage />} />
+            <Route path={`${ROUTES.applications}/:id`} element={<ApplicationLayout />}>
+              <Route index element={<ApplicationOverviewPage />} />
+              <Route path="env" element={<EnvVarsPage />} />
+              <Route path="edit" element={<EditApplicationPage />} />
+              {/* Later groups: builds, deployments */}
+            </Route>
+            <Route path={ROUTES.accountSettings} element={<AccountSettingsPage />} />
           </Route>
         </Route>
         <Route path="*" element={<FallbackRedirect />} />

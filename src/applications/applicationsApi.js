@@ -6,6 +6,9 @@ import { authedRequest } from '../auth/authedRequest'
 import { APPLICATION_API_URL } from '../config/env'
 import { ApiError } from '../services/http'
 
+const BASE = `${APPLICATION_API_URL}/applications`
+const appUrl = (id, suffix = '/') => `${BASE}/${encodeURIComponent(id)}${suffix}`
+
 export const MAX_PAGE_SIZE = 100 // the API accepts limit 1-100
 
 /** GET /applications/?limit=&offset=  ->  { count, next, previous, results } */
@@ -15,4 +18,52 @@ export async function fetchApplications({ limit = 20, offset = 0, signal } = {})
     throw new ApiError({ kind: 'invalid_response' })
   }
   return data
+}
+
+function requireApplication(data) {
+  if (!data || typeof data !== 'object' || data.id == null || typeof data.name !== 'string') {
+    throw new ApiError({ kind: 'invalid_response' })
+  }
+  return data
+}
+
+/** GET /applications/{id}/ */
+export async function fetchApplication(id, { signal } = {}) {
+  return requireApplication(await authedRequest(appUrl(id), { signal }))
+}
+
+/**
+ * POST /applications/  ->  201 Application
+ * Note the asymmetry: the request field is `repository`, the response field is
+ * `repository_url`.
+ */
+export async function createApplication(payload) {
+  return requireApplication(await authedRequest(`${BASE}/`, { method: 'POST', body: payload }))
+}
+
+/** PATCH /applications/{id}/ with any non-empty subset of the POST fields  ->  200 Application */
+export async function updateApplication(id, patch) {
+  return requireApplication(await authedRequest(appUrl(id), { method: 'PATCH', body: patch }))
+}
+
+/** DELETE /applications/{id}/  ->  204, no body */
+export async function deleteApplication(id) {
+  await authedRequest(appUrl(id), { method: 'DELETE' })
+}
+
+function requireVars(data) {
+  if (!data || typeof data.vars !== 'object' || data.vars === null || Array.isArray(data.vars)) {
+    throw new ApiError({ kind: 'invalid_response' })
+  }
+  return data.vars
+}
+
+/** GET /applications/{id}/env/  ->  { vars } */
+export async function fetchEnvVars(id, { signal } = {}) {
+  return requireVars(await authedRequest(appUrl(id, '/env/'), { signal }))
+}
+
+/** PUT /applications/{id}/env/  ->  { vars }. Replaces the whole set; it is not a merge. */
+export async function saveEnvVars(id, vars) {
+  return requireVars(await authedRequest(appUrl(id, '/env/'), { method: 'PUT', body: { vars } }))
 }

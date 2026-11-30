@@ -23,8 +23,8 @@ export const NAV_ITEMS = [
     label: 'Applications',
     to: ROUTES.applications,
     icon: 'applications',
-    available: false,
-    // Includes future detail pages (/applications/:id) but not the create page.
+    available: true,
+    // Includes the detail pages (/applications/:id/...) but not the create page.
     isActive: (path) => {
       const p = trim(path)
       return p === ROUTES.applications || (p.startsWith(`${ROUTES.applications}/`) && p !== ROUTES.createApplication)
@@ -35,7 +35,7 @@ export const NAV_ITEMS = [
     label: 'Create Application',
     to: ROUTES.createApplication,
     icon: 'create',
-    available: false,
+    available: true,
     isActive: (path) => trim(path) === ROUTES.createApplication,
   },
   {
@@ -43,7 +43,7 @@ export const NAV_ITEMS = [
     label: 'Account Settings',
     to: ROUTES.accountSettings,
     icon: 'settings',
-    available: false,
+    available: true,
     isActive: (path) => trim(path) === ROUTES.accountSettings,
   },
 ]

@@ -7,3 +7,9 @@
   font-size: 0.875rem;
   line-height: 1.5;
 }
+
+.form-alert.is-success {
+  background: var(--color-primary-tint);
+  border-color: var(--color-accent);
+  color: var(--color-heading);
+}

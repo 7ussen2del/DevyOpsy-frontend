@@ -1,6 +1,9 @@
 import { useRef, useState } from 'react'
 import { parseDrfError } from '../services/errors'
 
+/** Throw from `submit` when there is nothing to send; the form shows "No changes to save." */
+export class NoChangesError extends Error {}
+
 /**
  * Shared behaviour for the login and registration forms: controlled values,
  * client validation, API error mapping, single submission, focus on the first
@@ -10,8 +13,10 @@ import { parseDrfError } from '../services/errors'
  * @param validate       (values) => { fieldName: 'message' }, empty when valid
  * @param submit         async (values) => void; throws on failure
  * @param fieldMap       API field name -> form field name
+ * @param parseError     (error, fieldMap) => { fieldErrors, formError }; defaults to
+ *                       the DRF parser, pass parseApplicationError for the Application service
  */
-export default function useAuthForm({ initialValues, validate, submit, fieldMap }) {
+export default function useAuthForm({ initialValues, validate, submit, fieldMap, parseError = parseDrfError }) {
   const [values, setValues] = useState(initialValues)
   const [errors, setErrors] = useState({})
   const [formError, setFormError] = useState('')
@@ -62,7 +67,11 @@ export default function useAuthForm({ initialValues, validate, submit, fieldMap 
     try {
       await submit(values)
     } catch (error) {
-      const parsed = parseDrfError(error, fieldMap)
+      if (error instanceof NoChangesError) {
+        setFormError('No changes to save.')
+        return
+      }
+      const parsed = parseError(error, fieldMap)
       setErrors(parsed.fieldErrors)
       setFormError(parsed.formError)
       focusFirstError(parsed.fieldErrors)
@@ -72,5 +81,12 @@ export default function useAuthForm({ initialValues, validate, submit, fieldMap 
     }
   }
 
-  return { fieldProps, handleSubmit, formError, submitting }
+  // Back to a clean form (e.g. clear password fields after success).
+  const reset = (next = initialValues) => {
+    setValues(next)
+    setErrors({})
+    setFormError('')
+  }
+
+  return { values, fieldProps, handleSubmit, formError, submitting, reset }
 }

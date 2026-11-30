@@ -1,0 +1,43 @@
+import { useEffect, useRef } from 'react'
+import './ConfirmDialog.css'
+
+// Modal confirmation built on the native <dialog>: focus is trapped, Escape and
+// the backdrop cancel, and focus starts on Cancel so a stray Enter is safe.
+export default function ConfirmDialog({ open, title, children, confirmLabel, busy, error, onConfirm, onCancel }) {
+  const ref = useRef(null)
+
+  useEffect(() => {
+    const dialog = ref.current
+    if (!dialog) return
+    if (open && !dialog.open) dialog.showModal()
+    if (!open && dialog.open) dialog.close()
+  }, [open])
+
+  return (
+    <dialog
+      ref={ref}
+      className="confirm"
+      aria-labelledby="confirm-title"
+      onCancel={(event) => {
+        event.preventDefault() // we close it ourselves via `open`
+        if (!busy) onCancel()
+      }}
+      onClick={(event) => {
+        if (event.target === ref.current && !busy) onCancel()
+      }}
+    >
+      <h2 id="confirm-title">{title}</h2>
+      <div className="confirm-body">{children}</div>
+      {error && <p className="confirm-error" role="alert">{error}</p>}
+      <div className="confirm-actions">
+        <button className="btn btn-secondary btn-sm" type="button" onClick={onCancel} disabled={busy} autoFocus>
+          Cancel
+        </button>
+        <button className="btn btn-danger btn-sm" type="button" onClick={onConfirm} disabled={busy} aria-busy={busy}>
+          {busy && <span className="spinner" aria-hidden="true" />}
+          {confirmLabel}
+        </button>
+      </div>
+    </dialog>
+  )
+}

@@ -1,6 +1,7 @@
 import './Dashboard.css'
 import { Link } from 'react-router-dom'
 import { APPLICATION_TYPE_LABELS } from '../../applications/buildStatus'
+import { applicationPath } from '../../routes'
 import { formatRelativeTime } from '../../utils/time'
 import BuildStatusBadge from '../BuildStatusBadge'
 
@@ -39,7 +40,7 @@ export default function RecentApplications({ overview, listPath }) {
           return (
             <li key={app.id}>
               <div>
-                <div className="app-name">{app.name}</div>
+                <Link className="app-name app-row-link" to={applicationPath(app.id)}>{app.name}</Link>
                 <div className="app-sub">
                   {[type, app.branch, updated && `updated ${updated}`].filter(Boolean).join(' · ')}
                 </div>

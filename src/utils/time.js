@@ -18,3 +18,11 @@ export function formatRelativeTime(value, now = Date.now()) {
   if (abs < 7 * 86400) return relative.format(Math.round(seconds / 86400), 'day')
   return dateFormat.format(time)
 }
+
+const dateTimeFormat = new Intl.DateTimeFormat('en', { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
+
+/** "Nov 6, 2026, 3:04 PM", or '' if unparseable. */
+export function formatDateTime(value) {
+  const time = Date.parse(value)
+  return Number.isNaN(time) ? '' : dateTimeFormat.format(time)
+}

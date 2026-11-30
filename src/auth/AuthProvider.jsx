@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { AuthContext } from './AuthContext'
 import { loginUser, logoutUser, registerUser } from './authApi'
 import { clearSession, getSession, setUser, startSession, subscribe } from './session'
-import { fetchCurrentUser } from './userApi'
+import { fetchCurrentUser, patchCurrentUser } from './userApi'
 
 /**
  * Exposes the authentication state to the app.
@@ -22,6 +22,7 @@ export default function AuthProvider({ children }) {
   // can send the user home instead of to the login page.
   const [signedOutByUser, setSignedOutByUser] = useState(false)
   const started = useRef(false)
+  const profileRequest = useRef(null)
 
   // On first load, check a stored session once. A 401 clears it (authedRequest
   // handles that); network or server errors keep it, since they prove nothing
@@ -50,8 +51,24 @@ export default function AuthProvider({ children }) {
     return data.user
   }, [])
 
-  const refreshUser = useCallback(async () => {
-    const user = await fetchCurrentUser()
+  // One GET /user/ at a time, however many callers ask (layout and pages both may).
+  const refreshUser = useCallback(() => {
+    if (!profileRequest.current) {
+      profileRequest.current = fetchCurrentUser()
+        .then((user) => {
+          setUser(user)
+          return user
+        })
+        .finally(() => {
+          profileRequest.current = null
+        })
+    }
+    return profileRequest.current
+  }, [])
+
+  // PATCH /user/ and share the result, so the sidebar and every page update.
+  const updateProfile = useCallback(async (patch) => {
+    const user = await patchCurrentUser(patch)
     setUser(user)
     return user
   }, [])
@@ -83,8 +100,9 @@ export default function AuthProvider({ children }) {
       register,
       logout,
       refreshUser,
+      updateProfile,
     }),
-    [status, session, signedOutByUser, login, register, logout, refreshUser],
+    [status, session, signedOutByUser, login, register, logout, refreshUser, updateProfile],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

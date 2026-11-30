@@ -75,3 +75,40 @@ export function getErrorMessage(error) {
   const message = error.data?.error?.message ?? error.data?.detail
   return typeof message === 'string' && message ? message : MESSAGES.unknown
 }
+
+/**
+ * Same job as parseDrfError for the Application service, whose errors look like
+ *   { "error": { "code", "message", "fields"?: { field: "msg" | ["msg"] }, "request_id" } }
+ *
+ * Field messages are matched through `fieldMap` (API field -> form field);
+ * anything that cannot be placed next to a field becomes the form-level error.
+ *
+ * @returns {{ fieldErrors: Record<string, string>, formError: string }}
+ */
+export function parseApplicationError(error, fieldMap = {}) {
+  const none = {}
+  if (!(error instanceof ApiError)) return { fieldErrors: none, formError: MESSAGES.unknown }
+  if (error.kind === 'network') return { fieldErrors: none, formError: MESSAGES.network }
+  if (error.kind === 'invalid_response') return { fieldErrors: none, formError: MESSAGES.unknown }
+  if (error.status === 429) return { fieldErrors: none, formError: MESSAGES.throttled }
+  if (error.status >= 500) return { fieldErrors: none, formError: MESSAGES.server }
+
+  const body = error.data && typeof error.data === 'object' ? error.data.error : null
+  const fieldErrors = {}
+  const unplaced = []
+  if (body?.fields && typeof body.fields === 'object' && !Array.isArray(body.fields)) {
+    for (const [key, value] of Object.entries(body.fields)) {
+      const messages = toMessages(value)
+      if (messages.length === 0) continue
+      if (key in fieldMap) fieldErrors[fieldMap[key]] = messages.join(' ')
+      else unplaced.push(...messages)
+    }
+  }
+
+  if (unplaced.length > 0) return { fieldErrors, formError: unplaced.join(' ') }
+  if (Object.keys(fieldErrors).length > 0) {
+    return { fieldErrors, formError: 'Please correct the highlighted fields.' }
+  }
+  const message = typeof body?.message === 'string' ? body.message : ''
+  return { fieldErrors, formError: message || MESSAGES.unknown }
+}
