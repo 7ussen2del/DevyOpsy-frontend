@@ -11,7 +11,7 @@ import { getErrorMessage } from '../services/errors'
 
 // Shell for /applications/:id/*: loads the application once, shows its header
 // and section tabs, and hands the data to the section pages through the outlet
-// context. Builds and Deployments tabs are placeholders for later groups.
+// context. The Deployments tab is a placeholder for a later group.
 export default function ApplicationLayout() {
   const { id } = useParams()
   const { pathname } = useLocation()
@@ -62,7 +62,7 @@ export default function ApplicationLayout() {
         <nav className="app-tabs" aria-label="Application sections">
           <NavLink className="app-tab" to={applicationPath(application.id)} end>Overview</NavLink>
           <NavLink className="app-tab" to={applicationPath(application.id, 'env')}>Environment</NavLink>
-          <span className="app-tab is-disabled">Builds <span className="nav-soon">Soon</span></span>
+          <NavLink className="app-tab" to={applicationPath(application.id, 'builds')}>Builds</NavLink>
           <span className="app-tab is-disabled">Deployments <span className="nav-soon">Soon</span></span>
         </nav>
       )}

@@ -9,6 +9,7 @@ import AccountSettingsPage from './pages/AccountSettingsPage'
 import ApplicationLayout from './pages/ApplicationLayout'
 import ApplicationOverviewPage from './pages/ApplicationOverviewPage'
 import ApplicationsListPage from './pages/ApplicationsListPage'
+import BuildsPage from './pages/BuildsPage'
 import CreateApplicationPage from './pages/CreateApplicationPage'
 import DashboardPage from './pages/DashboardPage'
 import EditApplicationPage from './pages/EditApplicationPage'
@@ -55,8 +56,9 @@ export default function App() {
             <Route path={`${ROUTES.applications}/:id`} element={<ApplicationLayout />}>
               <Route index element={<ApplicationOverviewPage />} />
               <Route path="env" element={<EnvVarsPage />} />
+              <Route path="builds" element={<BuildsPage />} />
               <Route path="edit" element={<EditApplicationPage />} />
-              {/* Later groups: builds, deployments */}
+              {/* Later group: deployments */}
             </Route>
             <Route path={ROUTES.accountSettings} element={<AccountSettingsPage />} />
           </Route>

@@ -14,3 +14,9 @@ export const USERS_API_URL = stripTrailingSlash(
 export const APPLICATION_API_URL = stripTrailingSlash(
   import.meta.env.VITE_APPLICATION_API_URL || 'http://localhost:3000',
 )
+
+// Deployment service (artifacts, deployments). Same default as the local
+// compose setup in FRONTEND_ENDPOINTS.md.
+export const DEPLOYMENT_API_URL = stripTrailingSlash(
+  import.meta.env.VITE_DEPLOYMENT_API_URL || 'http://localhost:8003',
+)

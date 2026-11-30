@@ -67,3 +67,34 @@ export async function fetchEnvVars(id, { signal } = {}) {
 export async function saveEnvVars(id, vars) {
   return requireVars(await authedRequest(appUrl(id, '/env/'), { method: 'PUT', body: { vars } }))
 }
+
+function requireBuild(data) {
+  if (!data || typeof data !== 'object' || typeof data.request_id !== 'string' || typeof data.status !== 'string') {
+    throw new ApiError({ kind: 'invalid_response' })
+  }
+  return data
+}
+
+/**
+ * POST /applications/{id}/build/  ->  202 { request_id, application_id, status }
+ * 202 means the request was accepted and queued, not that a build ran.
+ * Errors: 409 active_build, 429 rate limited, 503 build_publish_failed.
+ */
+export async function triggerBuild(id) {
+  return requireBuild(await authedRequest(appUrl(id, '/build/'), { method: 'POST', body: {} }))
+}
+
+/**
+ * GET /applications/{id}/builds/?limit=&offset=  ->  { count, next, previous, results }
+ * Each result is a build request: request_id, build_id (null until the build
+ * starts), status, delivery_uncertain, image_*, commit_sha, error_message,
+ * started_at, finished_at, created_at. Most of those can be null.
+ */
+export async function fetchBuilds(id, { limit = 10, offset = 0, signal } = {}) {
+  const data = await authedRequest(`${appUrl(id, '/builds/')}?limit=${limit}&offset=${offset}`, { signal })
+  if (!data || !Array.isArray(data.results) || typeof data.count !== 'number') {
+    throw new ApiError({ kind: 'invalid_response' })
+  }
+  data.results.forEach(requireBuild)
+  return data
+}
