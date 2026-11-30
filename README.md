@@ -15,9 +15,10 @@ npm run build
 | Variable | Default | Purpose |
 |---|---|---|
 | `VITE_USERS_API_URL` | `http://localhost:8001` | Users (Auth) service base URL |
+| `VITE_APPLICATION_API_URL` | `http://localhost:3000` | Application service base URL |
 
-The Users service must allow this app's origin (CORS), otherwise browser requests fail
-before reaching the API.
+The Users and Application services must allow this app's origin (CORS), otherwise browser
+requests fail before reaching the API.
 
 ## Routes
 
@@ -26,24 +27,52 @@ before reaching the API.
 | `/` | Landing page |
 | `/login` | Sign in (signed-out users only) |
 | `/register` | Create account (signed-out users only) |
-| anything else | Redirects to `/` |
+| `/dashboard` | Overview (signed-in users only, inside the workspace layout) |
+| anything else | Redirects to `/dashboard` when signed in, otherwise `/` |
 
 Route paths live in `src/routes.js`. `POST_AUTH_PATH` there is where users land after
-signing in; it points to `/` until the authenticated workspace exists.
+signing in (`/dashboard`). `applications`, `createApplication` and `accountSettings` paths are
+reserved there for later groups.
 
 ## Project structure
 
 ```
 src/
+  applications/ Application service client, dashboard data hook, build-status metadata
   auth/         session store, API calls, AuthProvider, route guards, form hook
   components/   Logo, icons, forms/ (fields, button, alert), auth/ (layout)
   config/       environment-driven configuration
   data/         landing page copy
+  layouts/      authenticated workspace shell: layout, sidebar, navigation config
   pages/        route-level pages
   sections/     landing page sections (component + CSS each)
   services/     generic HTTP client and API error parsing
   styles/       theme tokens (light/dark) and base styles
+  utils/        small pure helpers (relative time)
 ```
+
+## Authenticated workspace
+
+Private pages render inside `src/layouts/WorkspaceLayout.jsx` (sidebar on desktop, drawer
+below 1024px). Routes are nested in `App.jsx`:
+
+```jsx
+<Route element={<RequireAuth />}>
+  <Route element={<WorkspaceLayout />}>
+    <Route path={ROUTES.dashboard} element={<DashboardPage />} />
+  </Route>
+</Route>
+```
+
+**Adding a page:** build it, add its `<Route>` inside `WorkspaceLayout`, then set
+`available: true` on its entry in `src/layouts/navigation.js`. Until then the nav item is
+rendered disabled ("Soon"), so no link points at a missing page. Call the Application service
+through `authedRequest` (see `src/applications/applicationsApi.js`).
+
+**Overview** makes one `GET /applications/?limit=100` request. The total is the API's
+`count`; the recent list and build-status breakdown come from the returned applications, and
+the breakdown is hidden if there are more than 100 applications. Build status
+(`latest_build_status`) is never presented as deployment status.
 
 ## Authentication
 
@@ -76,4 +105,5 @@ instead of calling `fetch` directly.
 - Persistence across reloads therefore lasts only as long as the access token does. The
   stored session is re-checked with `GET /user/` on load.
 - `logout()` always clears the local session; the server-side revoke (`/logout/`) needs a
-  refresh token, so it is skipped for login sessions.
+  refresh token, so it is skipped for login sessions. A deliberate logout sends the user to
+  `/` (`signedOutByUser` in the auth context); an expired session sends them to `/login`.

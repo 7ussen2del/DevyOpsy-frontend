@@ -59,3 +59,19 @@ export function parseDrfError(error, fieldMap = {}) {
   }
   return { fieldErrors, formError }
 }
+
+/**
+ * One user-facing sentence for any failed request, whichever service it came
+ * from. Covers DRF bodies ({ detail }) and Application bodies
+ * ({ error: { message } }); raw status codes are never shown.
+ */
+export function getErrorMessage(error) {
+  if (!(error instanceof ApiError)) return MESSAGES.unknown
+  if (error.kind === 'network') return MESSAGES.network
+  if (error.kind === 'invalid_response') return MESSAGES.unknown
+  if (error.status === 401) return 'Your session has expired. Please sign in again.'
+  if (error.status === 429) return MESSAGES.throttled
+  if (error.status >= 500) return MESSAGES.server
+  const message = error.data?.error?.message ?? error.data?.detail
+  return typeof message === 'string' && message ? message : MESSAGES.unknown
+}

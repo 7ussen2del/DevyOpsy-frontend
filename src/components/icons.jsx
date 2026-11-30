@@ -156,3 +156,49 @@ export function RuntimeIcon({ name }) {
   const Icon = RUNTIME_ICONS[name]
   return Icon ? <Icon /> : null
 }
+
+// Workspace navigation icons (24px grid, same stroke style as the rest).
+
+const NAV_ICONS = {
+  overview: (
+    <>
+      <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />
+      <rect x="13.5" y="3.5" width="7" height="7" rx="1.5" />
+      <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" />
+      <rect x="13.5" y="13.5" width="7" height="7" rx="1.5" />
+    </>
+  ),
+  applications: (
+    <>
+      <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z" />
+      <path d="M4 7.5l8 4.5 8-4.5M12 12v9" />
+    </>
+  ),
+  create: (
+    <>
+      <rect x="3.5" y="3.5" width="17" height="17" rx="3" />
+      <path d="M12 8v8M8 12h8" />
+    </>
+  ),
+  settings: (
+    <>
+      <path d="M4 8h9M17 8h3M4 16h3M11 16h9" />
+      <circle cx="15" cy="8" r="2" />
+      <circle cx="9" cy="16" r="2" />
+    </>
+  ),
+  logout: (
+    <>
+      <path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4" />
+      <path d="M15 8l4 4-4 4M19 12H9" />
+    </>
+  ),
+}
+
+export function NavIcon({ name }) {
+  return (
+    <svg className="nav-icon" viewBox="0 0 24 24" {...stroke} aria-hidden="true" focusable="false">
+      {NAV_ICONS[name]}
+    </svg>
+  )
+}

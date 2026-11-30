@@ -18,6 +18,9 @@ import { fetchCurrentUser } from './userApi'
 export default function AuthProvider({ children }) {
   const session = useSyncExternalStore(subscribe, getSession)
   const [validating, setValidating] = useState(() => getSession() !== null)
+  // True from a deliberate logout() until the next sign-in, so private routes
+  // can send the user home instead of to the login page.
+  const [signedOutByUser, setSignedOutByUser] = useState(false)
   const started = useRef(false)
 
   // On first load, check a stored session once. A 401 clears it (authedRequest
@@ -36,12 +39,14 @@ export default function AuthProvider({ children }) {
   const login = useCallback(async ({ email, password }) => {
     const data = await loginUser({ email, password })
     startSession(data)
+    setSignedOutByUser(false)
     return data.user
   }, [])
 
   const register = useCallback(async (fields) => {
     const data = await registerUser(fields)
     startSession(data)
+    setSignedOutByUser(false)
     return data.user
   }, [])
 
@@ -53,6 +58,7 @@ export default function AuthProvider({ children }) {
 
   const logout = useCallback(async () => {
     const previous = getSession()
+    setSignedOutByUser(true)
     clearSession()
     // Revoking server-side needs a refresh token, which login sessions lack.
     if (previous?.refresh) {
@@ -72,12 +78,13 @@ export default function AuthProvider({ children }) {
       isAuthenticated: status === 'authenticated',
       user: session?.user ?? null,
       hasRefreshToken: Boolean(session?.refresh),
+      signedOutByUser,
       login,
       register,
       logout,
       refreshUser,
     }),
-    [status, session, login, register, logout, refreshUser],
+    [status, session, signedOutByUser, login, register, logout, refreshUser],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

@@ -8,3 +8,9 @@ const stripTrailingSlash = (url) => url.replace(/\/+$/, '')
 export const USERS_API_URL = stripTrailingSlash(
   import.meta.env.VITE_USERS_API_URL || 'http://localhost:8001',
 )
+
+// Application service (applications, builds, env vars). Same default as the
+// local compose setup in FRONTEND_ENDPOINTS.md.
+export const APPLICATION_API_URL = stripTrailingSlash(
+  import.meta.env.VITE_APPLICATION_API_URL || 'http://localhost:3000',
+)

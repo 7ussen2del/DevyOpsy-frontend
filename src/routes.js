@@ -3,9 +3,13 @@ export const ROUTES = {
   home: '/',
   login: '/login',
   register: '/register',
+  // Authenticated workspace. Only `dashboard` has a page so far; the rest are
+  // reserved for later groups (see layouts/navigation.js).
+  dashboard: '/dashboard',
+  applications: '/applications',
+  createApplication: '/applications/new',
+  accountSettings: '/settings',
 }
 
-// Where a user lands after signing in or registering. The authenticated
-// workspace does not exist yet, so this is the landing page for now.
-// Point it at the dashboard route when that group is built.
-export const POST_AUTH_PATH = ROUTES.home
+// Where a user lands after signing in or registering.
+export const POST_AUTH_PATH = ROUTES.dashboard

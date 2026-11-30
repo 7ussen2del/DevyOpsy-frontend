@@ -1,6 +1,11 @@
 import { useEffect } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import GuestOnly from './auth/GuestOnly'
+import RequireAuth from './auth/RequireAuth'
+import useAuth from './auth/useAuth'
+import SessionLoading from './components/auth/SessionLoading'
+import WorkspaceLayout from './layouts/WorkspaceLayout'
+import DashboardPage from './pages/DashboardPage'
 import LandingPage from './pages/LandingPage'
 import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
@@ -16,6 +21,14 @@ function ScrollToTop() {
   return null
 }
 
+// Unknown paths (including workspace pages that do not exist yet): signed-in
+// users go to their dashboard, everyone else to the landing page.
+function FallbackRedirect() {
+  const { status } = useAuth()
+  if (status === 'loading') return <SessionLoading />
+  return <Navigate to={status === 'authenticated' ? ROUTES.dashboard : ROUTES.home} replace />
+}
+
 export default function App() {
   return (
     <>
@@ -26,8 +39,14 @@ export default function App() {
           <Route path={ROUTES.login} element={<LoginPage />} />
           <Route path={ROUTES.register} element={<RegisterPage />} />
         </Route>
-        {/* Future authenticated routes go inside <Route element={<RequireAuth />}> */}
-        <Route path="*" element={<Navigate to={ROUTES.home} replace />} />
+        <Route element={<RequireAuth />}>
+          {/* Every private page nests inside the shared workspace layout. */}
+          <Route element={<WorkspaceLayout />}>
+            <Route path={ROUTES.dashboard} element={<DashboardPage />} />
+            {/* Later groups: applications, createApplication, accountSettings (see layouts/navigation.js) */}
+          </Route>
+        </Route>
+        <Route path="*" element={<FallbackRedirect />} />
       </Routes>
     </>
   )
