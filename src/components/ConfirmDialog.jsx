@@ -2,8 +2,8 @@ import { useEffect, useRef } from 'react'
 import './ConfirmDialog.css'
 
 // Modal confirmation built on the native <dialog>: focus is trapped, Escape and
-// the backdrop cancel, and focus starts on Cancel so a stray Enter is safe.
-export default function ConfirmDialog({ open, title, children, confirmLabel, busy, error, onConfirm, onCancel }) {
+// the backdrop cancel (`tone="primary"` for non-destructive actions), and focus starts on Cancel so a stray Enter is safe.
+export default function ConfirmDialog({ open, title, children, confirmLabel, busy, error, onConfirm, onCancel, tone = 'danger' }) {
   const ref = useRef(null)
 
   useEffect(() => {
@@ -33,7 +33,7 @@ export default function ConfirmDialog({ open, title, children, confirmLabel, bus
         <button className="btn btn-secondary btn-sm" type="button" onClick={onCancel} disabled={busy} autoFocus>
           Cancel
         </button>
-        <button className="btn btn-danger btn-sm" type="button" onClick={onConfirm} disabled={busy} aria-busy={busy}>
+        <button className={`btn ${tone === 'primary' ? 'btn-primary' : 'btn-danger'} btn-sm`} type="button" onClick={onConfirm} disabled={busy} aria-busy={busy}>
           {busy && <span className="spinner" aria-hidden="true" />}
           {confirmLabel}
         </button>

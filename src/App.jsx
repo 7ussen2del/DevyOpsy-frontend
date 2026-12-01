@@ -12,6 +12,8 @@ import ApplicationsListPage from './pages/ApplicationsListPage'
 import BuildsPage from './pages/BuildsPage'
 import CreateApplicationPage from './pages/CreateApplicationPage'
 import DashboardPage from './pages/DashboardPage'
+import DeploymentDetailsPage from './pages/DeploymentDetailsPage'
+import DeploymentsPage from './pages/DeploymentsPage'
 import EditApplicationPage from './pages/EditApplicationPage'
 import EnvVarsPage from './pages/EnvVarsPage'
 import LandingPage from './pages/LandingPage'
@@ -58,7 +60,8 @@ export default function App() {
               <Route path="env" element={<EnvVarsPage />} />
               <Route path="builds" element={<BuildsPage />} />
               <Route path="edit" element={<EditApplicationPage />} />
-              {/* Later group: deployments */}
+              <Route path="deployments" element={<DeploymentsPage />} />
+              <Route path="deployments/:deploymentId" element={<DeploymentDetailsPage />} />
             </Route>
             <Route path={ROUTES.accountSettings} element={<AccountSettingsPage />} />
           </Route>
