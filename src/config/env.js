@@ -18,5 +18,5 @@ export const APPLICATION_API_URL = stripTrailingSlash(
 // Deployment service (artifacts, deployments). Same default as the local
 // compose setup in FRONTEND_ENDPOINTS.md.
 export const DEPLOYMENT_API_URL = stripTrailingSlash(
-  import.meta.env.VITE_DEPLOYMENT_API_URL || 'http://localhost:8003',
+  import.meta.env.VITE_DEPLOYMENT_API_URL || 'http://localhost:8000',
 )
