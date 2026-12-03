@@ -2,9 +2,8 @@ FROM node:22.19-alpine AS base
 
 WORKDIR /app
 
-COPY package.json .
-
-RUN npm install
+COPY package*.json ./
+RUN npm ci
 
 COPY . .
 
@@ -12,7 +11,7 @@ RUN npm run build
 
 FROM nginx:stable-alpine3.23
 
-COPY nginx.conf /etc/nginx/
+COPY nginx.conf /etc/nginx/nginx.conf
 COPY --from=base /app/dist /var/mates/dist
 
 EXPOSE 80
