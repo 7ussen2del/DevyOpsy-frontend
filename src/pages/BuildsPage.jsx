@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useOutletContext, useSearchParams } from 'react-router-dom'
-import { fetchApplication, triggerBuild } from '../applications/applicationsApi'
+import { fetchApplication, fetchBuilds, triggerBuild } from '../applications/applicationsApi'
 import { BUILD_STATUS } from '../applications/buildStatus'
 import { BUILD_PAGE_SIZE, describeBuildError, isActiveBuild, shortId } from '../applications/builds'
 import useBuildHistory from '../applications/useBuildHistory'
@@ -12,6 +12,7 @@ import '../components/builds/Builds.css'
 import FormAlert from '../components/forms/FormAlert'
 import { ErrorBlock, LoadingBlock } from '../components/PageState'
 import { fetchArtifacts } from '../deployments/deploymentApi'
+import { byNewest } from '../deployments/deployments'
 import useDevDeployment from '../deployments/useDevDeployment'
 import { useDocumentTitle, useRequest } from '../hooks'
 import { getErrorMessage } from '../services/errors'
@@ -37,6 +38,13 @@ export default function BuildsPage() {
   const history = useBuildHistory(application.id, offset)
   const loadArtifacts = useCallback((signal) => fetchArtifacts(application.id, { signal }), [application.id])
   const artifacts = useRequest(loadArtifacts, String(application.id))
+
+  // The latest completed build, read once on load (independent of the page being viewed), so a
+  // build that finished before this page opened still gets its deployment result.
+  const loadLatestBuilds = useCallback((signal) => fetchBuilds(application.id, { limit: BUILD_PAGE_SIZE, offset: 0, signal }), [application.id])
+  const latestBuilds = useRequest(loadLatestBuilds, String(application.id))
+  const latestCompleted = latestBuilds.data?.results.filter((b) => !isActiveBuild(b)).sort(byNewest)[0]
+  const alreadyReady = latestCompleted?.status === 'READY' ? latestCompleted : null
 
   const [openBuilds, setOpenBuilds] = useState(() => new Set())
   const [openArtifacts, setOpenArtifacts] = useState(() => new Set())
@@ -81,7 +89,8 @@ export default function BuildsPage() {
     const nowReady = builds.find((b) => before.has(b.request_id) && b.status === 'READY')
     setSeenActive({ app: application.id, ids: activeIds, ready: nowReady ?? (sameApp ? seenActive.ready : null) })
   }
-  const readyBuild = sameApp ? seenActive.ready : null
+  // A READY transition seen on this page wins; otherwise the latest completed build, if READY.
+  const readyBuild = (sameApp ? seenActive.ready : null) ?? alreadyReady
   const watch = useDevDeployment(application.id, readyBuild)
 
   const wasActive = useRef(false)
