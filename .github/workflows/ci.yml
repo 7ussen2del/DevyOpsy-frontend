@@ -2,13 +2,9 @@ name: FrontEnd CI
 
 on:
   push:
-    branches: [ main ]
-  pull_request:
-    branches: [ main ]
-  workflow_dispatch:
-permissions:
-  contents: read
-  id-token: write
+    branches: [ develop, main ]
+
+  
 jobs:
   lint-and-test:
     runs-on: ubuntu-latest
