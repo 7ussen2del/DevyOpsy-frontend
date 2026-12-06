@@ -20,3 +20,10 @@ export const APPLICATION_API_URL = stripTrailingSlash(
 export const DEPLOYMENT_API_URL = stripTrailingSlash(
   import.meta.env.VITE_DEPLOYMENT_API_URL || 'http://localhost:8000',
 )
+
+// URL scheme used to OPEN a deployed application ("http" or "https"). The
+// Deployment service returns only a hostname, and nothing documents which scheme
+// the cluster serves, so none is assumed: when unset, hostnames are shown and
+// copyable but not linked. This is unrelated to DEPLOYMENT_API_URL above.
+const scheme = (import.meta.env.VITE_APPLICATION_URL_SCHEME || '').trim().toLowerCase().replace(/:?\/*$/, '')
+export const APPLICATION_URL_SCHEME = scheme === 'http' || scheme === 'https' ? scheme : ''

@@ -17,6 +17,7 @@ npm run build
 | `VITE_USERS_API_URL` | `http://localhost:8001` | Users (Auth) service base URL |
 | `VITE_APPLICATION_API_URL` | `http://localhost:3000` | Application service base URL |
 | `VITE_DEPLOYMENT_API_URL` | `http://localhost:8003` | Deployment service base URL (artifacts) |
+| `VITE_APPLICATION_URL_SCHEME` | *(unset)* | `http` or `https`; scheme used to open deployed applications. Unset = hostnames shown, not linked |
 
 The Users and Application services must allow this app's origin (CORS), otherwise browser
 requests fail before reaching the API.

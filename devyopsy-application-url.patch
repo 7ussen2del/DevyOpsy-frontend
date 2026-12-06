@@ -1,0 +1,408 @@
+diff --git a/.env.example b/.env.example
+index 60d339b..3083e10 100644
+--- a/.env.example
++++ b/.env.example
+@@ -8,3 +8,7 @@ VITE_APPLICATION_API_URL=http://localhost:3000
+ 
+ # Deployment service base URL, without a trailing slash.
+ VITE_DEPLOYMENT_API_URL=http://localhost:8003
++
++# Scheme used to open deployed applications: http or https. The Deployment service
++# returns only a hostname, so leave this unset to show hostnames without links.
++# VITE_APPLICATION_URL_SCHEME=http
+diff --git a/README.md b/README.md
+index 5d4906c..9a95121 100644
+--- a/README.md
++++ b/README.md
+@@ -17,6 +17,7 @@ npm run build
+ | `VITE_USERS_API_URL` | `http://localhost:8001` | Users (Auth) service base URL |
+ | `VITE_APPLICATION_API_URL` | `http://localhost:3000` | Application service base URL |
+ | `VITE_DEPLOYMENT_API_URL` | `http://localhost:8003` | Deployment service base URL (artifacts) |
++| `VITE_APPLICATION_URL_SCHEME` | *(unset)* | `http` or `https`; scheme used to open deployed applications. Unset = hostnames shown, not linked |
+ 
+ The Users and Application services must allow this app's origin (CORS), otherwise browser
+ requests fail before reaching the API.
+diff --git a/src/components/deployments/Deployments.css b/src/components/deployments/Deployments.css
+index dab257e..4c66f4e 100644
+--- a/src/components/deployments/Deployments.css
++++ b/src/components/deployments/Deployments.css
+@@ -39,3 +39,15 @@ a.build-summary:hover .artifact-image { text-decoration: underline; text-underli
+   .deploy-form, .deploy-head, .revision-head { padding-inline: 18px; }
+   .detail-section-title { padding-inline: 18px; }
+ }
++
++/* Deployed application address (host from the Deployment service) */
++.app-address { display: grid; gap: 8px; }
++.app-address-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
++.app-address-host { font-family: var(--font-mono); font-size: 0.9375rem; color: var(--color-heading); overflow-wrap: anywhere; }
++.app-address-note { font-size: 0.8125rem; color: var(--color-muted); max-width: 62ch; }
++.app-address.is-compact .app-address-host { font-size: 0.8125rem; }
++.app-address-line { padding: 0 24px 14px; }
++.deploy-body .app-address { padding: 16px 24px; }
++@media (max-width: 640px) { .app-address-line, .deploy-body .app-address { padding-inline: 18px; } }
++
++.deploy-result-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
+diff --git a/src/config/env.js b/src/config/env.js
+index 25de05a..8e823f3 100644
+--- a/src/config/env.js
++++ b/src/config/env.js
+@@ -20,3 +20,10 @@ export const APPLICATION_API_URL = stripTrailingSlash(
+ export const DEPLOYMENT_API_URL = stripTrailingSlash(
+   import.meta.env.VITE_DEPLOYMENT_API_URL || 'http://localhost:8000',
+ )
++
++// URL scheme used to OPEN a deployed application ("http" or "https"). The
++// Deployment service returns only a hostname, and nothing documents which scheme
++// the cluster serves, so none is assumed: when unset, hostnames are shown and
++// copyable but not linked. This is unrelated to DEPLOYMENT_API_URL above.
++const scheme = (import.meta.env.VITE_APPLICATION_URL_SCHEME || '').trim().toLowerCase().replace(/:?\/*$/, '')
++export const APPLICATION_URL_SCHEME = scheme === 'http' || scheme === 'https' ? scheme : ''
+diff --git a/src/pages/BuildsPage.jsx b/src/pages/BuildsPage.jsx
+index ede0c46..f04823b 100644
+--- a/src/pages/BuildsPage.jsx
++++ b/src/pages/BuildsPage.jsx
+@@ -6,11 +6,13 @@ import { BUILD_PAGE_SIZE, describeBuildError, isActiveBuild, shortId } from '../
+ import useBuildHistory from '../applications/useBuildHistory'
+ import '../applications/Applications.css'
+ import ArtifactItem from '../components/builds/ArtifactItem'
++import DeploymentResult from '../components/deployments/DeploymentResult'
+ import BuildItem from '../components/builds/BuildItem'
+ import '../components/builds/Builds.css'
+ import FormAlert from '../components/forms/FormAlert'
+ import { ErrorBlock, LoadingBlock } from '../components/PageState'
+ import { fetchArtifacts } from '../deployments/deploymentApi'
++import useDevDeployment from '../deployments/useDevDeployment'
+ import { useDocumentTitle, useRequest } from '../hooks'
+ import { getErrorMessage } from '../services/errors'
+ import { toTimestamp } from '../utils/time'
+@@ -70,6 +72,18 @@ export default function BuildsPage() {
+   // --- When a running build settles, refresh what depends on it ---------------
+   const builds = history.data?.results
+   const active = builds?.some(isActiveBuild) ?? false
++  // A build that was queued/running and is now READY starts the watch for its dev deployment.
++  const activeIds = builds ? builds.filter(isActiveBuild).map((b) => b.request_id).join(',') : null
++  const [seenActive, setSeenActive] = useState({ app: application.id, ids: null, ready: null })
++  const sameApp = seenActive.app === application.id
++  if (activeIds !== null && (activeIds !== seenActive.ids || !sameApp)) {
++    const before = new Set(sameApp ? (seenActive.ids ?? '').split(',').filter(Boolean) : [])
++    const nowReady = builds.find((b) => before.has(b.request_id) && b.status === 'READY')
++    setSeenActive({ app: application.id, ids: activeIds, ready: nowReady ?? (sameApp ? seenActive.ready : null) })
++  }
++  const readyBuild = sameApp ? seenActive.ready : null
++  const watch = useDevDeployment(application.id, readyBuild)
++
+   const wasActive = useRef(false)
+   const { retry: reloadArtifacts } = artifacts
+   useEffect(() => {
+@@ -162,6 +176,7 @@ export default function BuildsPage() {
+     <div className="stack">
+       <FormAlert tone="success">{notice}</FormAlert>
+       <FormAlert>{triggerError}</FormAlert>
++      {readyBuild && <DeploymentResult applicationId={application.id} watch={watch} />}
+ 
+       <section className="panel" aria-labelledby="builds-title">
+         <div className="panel-head">
+diff --git a/src/pages/DeploymentDetailsPage.jsx b/src/pages/DeploymentDetailsPage.jsx
+index 0bfb551..25dfd55 100644
+--- a/src/pages/DeploymentDetailsPage.jsx
++++ b/src/pages/DeploymentDetailsPage.jsx
+@@ -6,6 +6,7 @@ import { Detail } from '../components/builds/Detail'
+ import '../components/builds/Builds.css'
+ import ConfirmDialog from '../components/ConfirmDialog'
+ import '../components/deployments/Deployments.css'
++import ApplicationAddress from '../components/deployments/ApplicationAddress'
+ import DeploymentStatusBadge from '../components/deployments/DeploymentStatusBadge'
+ import FormAlert from '../components/forms/FormAlert'
+ import { ErrorBlock, LoadingBlock } from '../components/PageState'
+@@ -13,6 +14,7 @@ import { fetchDeployment, fetchRevisions, redeployDeployment } from '../deployme
+ import {
+   artifactIdOf, commitSha, describeDeploymentError, imageDigest, imageRepository, imageTag, isInProgress, shortDigest,
+ } from '../deployments/deployments'
++import { applicationAddress } from '../deployments/applicationUrl'
+ import useLiveRequest from '../deployments/useLiveRequest'
+ import { useDocumentTitle } from '../hooks'
+ import { applicationPath } from '../routes'
+@@ -172,6 +174,11 @@ export default function DeploymentDetailsPage() {
+           : <p className="build-note">This deployment failed, and no error message was reported.</p>)}
+ 
+         <div className="deploy-body">
++          <h3 className="detail-section-title">Application URL</h3>
++          {applicationAddress(d)
++            ? <ApplicationAddress deployment={d} />
++            : <p className="build-note">{d.host ? 'The reported host is not a valid hostname, so no address is shown.' : 'No hostname has been reported for this deployment yet.'}</p>}
++
+           <dl className="details">
+             <Detail label="Deployment ID">{d.id}</Detail>
+             <Detail label="Environment">{d.environment}</Detail>
+@@ -193,7 +200,6 @@ export default function DeploymentDetailsPage() {
+           <dl className="details">
+             <Detail label="Namespace">{d.namespace}</Detail>
+             <Detail label="Resource name">{d.resource_name}</Detail>
+-            <Detail label="Host">{d.host}</Detail>
+           </dl>
+         </div>
+       </section>
+diff --git a/src/pages/DeploymentsPage.jsx b/src/pages/DeploymentsPage.jsx
+index e6ca3b4..043035a 100644
+--- a/src/pages/DeploymentsPage.jsx
++++ b/src/pages/DeploymentsPage.jsx
+@@ -5,6 +5,7 @@ import { shortSha } from '../applications/builds'
+ import '../components/builds/Builds.css'
+ import DeployArtifactPanel from '../components/deployments/DeployArtifactPanel'
+ import '../components/deployments/Deployments.css'
++import ApplicationAddress from '../components/deployments/ApplicationAddress'
+ import DeploymentStatusBadge from '../components/deployments/DeploymentStatusBadge'
+ import FormAlert from '../components/forms/FormAlert'
+ import { ErrorBlock, LoadingBlock } from '../components/PageState'
+@@ -24,7 +25,6 @@ function DeploymentRow({ deployment: d, artifact, applicationId }) {
+   const meta = [
+     commit && `commit ${shortSha(commit)}`,
+     digest && `digest ${digest}`,
+-    d.host && `host ${d.host}`,
+     d.created_at && `created ${formatRelativeTime(d.created_at)}`,
+     d.updated_at && `updated ${formatRelativeTime(d.updated_at)}`,
+   ].filter(Boolean).join(' · ')
+@@ -41,6 +41,8 @@ function DeploymentRow({ deployment: d, artifact, applicationId }) {
+         <span className="build-meta">{meta}</span>
+         <span className="sr-only">Open deployment details</span>
+       </Link>
++      {/* Outside the details link: a link can't contain another link. */}
++      <div className="app-address-line"><ApplicationAddress deployment={d} compact /></div>
+     </li>
+   )
+ }
+diff --git a/src/components/deployments/ApplicationAddress.jsx b/src/components/deployments/ApplicationAddress.jsx
+new file mode 100644
+index 0000000..3a88192
+--- /dev/null
++++ b/src/components/deployments/ApplicationAddress.jsx
+@@ -0,0 +1,65 @@
++import { useEffect, useRef, useState } from 'react'
++import { applicationAddress } from '../../deployments/applicationUrl'
++import { DEPLOYMENT_STATUS } from '../../deployments/deployments'
++import './Deployments.css'
++
++async function copyText(text) {
++  try {
++    await navigator.clipboard.writeText(text)
++    return true
++  } catch {
++    return false
++  }
++}
++
++function CopyButton({ text, label }) {
++  const [state, setState] = useState('idle') // idle | copied | failed
++  const timer = useRef(null)
++  useEffect(() => () => clearTimeout(timer.current), [])
++
++  const copy = async () => {
++    setState((await copyText(text)) ? 'copied' : 'failed')
++    clearTimeout(timer.current)
++    timer.current = setTimeout(() => setState('idle'), 2000)
++  }
++  return (
++    <button className="btn btn-secondary btn-sm" type="button" onClick={copy}>
++      {state === 'copied' ? 'Copied' : state === 'failed' ? 'Copy failed' : label}
++    </button>
++  )
++}
++
++/**
++ * The deployment's application address, straight from its `host`.
++ * Renders nothing when the host is missing or invalid.
++ * `compact`: hostname + Open link only (lists). Otherwise adds Copy and a status caveat.
++ */
++export default function ApplicationAddress({ deployment, compact = false }) {
++  const address = applicationAddress(deployment)
++  if (!address) return null
++  const { host, url } = address
++  const status = DEPLOYMENT_STATUS[deployment.status]
++  const notHealthy = deployment.status !== 'HEALTHY'
++
++  return (
++    <div className={`app-address${compact ? ' is-compact' : ''}`}>
++      <div className="app-address-row">
++        <span className="app-address-host">{host}</span>
++        {url && (
++          <a className="btn btn-secondary btn-sm" href={url} target="_blank" rel="noopener noreferrer">
++            Open application<span className="sr-only"> {host} (opens in a new tab)</span>
++          </a>
++        )}
++        {!compact && <CopyButton text={url ?? host} label={url ? 'Copy URL' : 'Copy hostname'} />}
++      </div>
++      {!compact && notHealthy && (
++        <p className="app-address-note">
++          This hostname has been assigned, but the deployment is {status ? status.label.toLowerCase() : deployment.status}, so the application may not be reachable yet.
++        </p>
++      )}
++      {!compact && !url && (
++        <p className="app-address-note">Opening applications from here isn&rsquo;t configured, so the hostname is shown without a link.</p>
++      )}
++    </div>
++  )
++}
+diff --git a/src/components/deployments/DeploymentResult.jsx b/src/components/deployments/DeploymentResult.jsx
+new file mode 100644
+index 0000000..b7a3c84
+--- /dev/null
++++ b/src/components/deployments/DeploymentResult.jsx
+@@ -0,0 +1,60 @@
++import { Link } from 'react-router-dom'
++import { applicationAddress } from '../../deployments/applicationUrl'
++import { getErrorMessage } from '../../services/errors'
++import { applicationPath } from '../../routes'
++import ApplicationAddress from './ApplicationAddress'
++import DeploymentStatusBadge from './DeploymentStatusBadge'
++import './Deployments.css'
++
++// What came of a READY build on the Deployment service side. Nothing here is
++// inferred: the status shown is the deployment's own, and the address is its `host`.
++export default function DeploymentResult({ applicationId, watch }) {
++  const { phase, deployment: d, error, checking, check } = watch
++
++  let body
++  if (phase === 'found') {
++    body = (
++      <>
++        <div className="deploy-result-head">
++          <span className="env-chip">dev</span>
++          <DeploymentStatusBadge status={d.status} srPrefix="Deployment status: " />
++          <Link className="inline-link" to={applicationPath(applicationId, `deployments/${d.id}`)}>View deployment #{d.id}</Link>
++        </div>
++        {d.status === 'FAILED' && (
++          <div className="build-error"><strong>Deployment failed</strong>{d.error_message || 'No error message was reported.'}</div>
++        )}
++        {applicationAddress(d)
++          ? <ApplicationAddress deployment={d} />
++          : <p className="app-address-note">No hostname has been reported for this deployment yet.</p>}
++        {d.status === 'SYNCING' || d.status === 'PENDING' ? (
++          <p className="app-address-note">The deployment is still being applied; this updates automatically.</p>
++        ) : null}
++      </>
++    )
++  } else if (phase === 'timeout') {
++    body = (
++      <>
++        <p className="panel-intro">The build is ready, but no deployment for it has appeared yet. Deployment processing may still be pending or delayed.</p>
++        {d && <p className="app-address-note">The existing dev deployment (#{d.id}, {d.status.toLowerCase()}) is from an earlier build.</p>}
++      </>
++    )
++  } else if (phase === 'error') {
++    body = <p className="panel-intro">Couldn&rsquo;t check for the deployment. {getErrorMessage(error)}</p>
++  } else {
++    body = <p className="panel-intro" role="status">The build is ready. Waiting for the Deployment service to create or update the dev deployment. A ready build is not deployed until then.</p>
++  }
++
++  return (
++    <section className="panel" aria-labelledby="deploy-result-title">
++      <div className="panel-head">
++        <h2 id="deploy-result-title">Deployment of the latest build</h2>
++        <div className="head-actions">
++          <button className="btn btn-secondary btn-sm" type="button" onClick={check} disabled={checking}>
++            {checking ? 'Checking…' : 'Check again'}
++          </button>
++        </div>
++      </div>
++      <div className="panel-body stack" aria-live="polite">{body}</div>
++    </section>
++  )
++}
+diff --git a/src/deployments/applicationUrl.js b/src/deployments/applicationUrl.js
+new file mode 100644
+index 0000000..f1d70ad
+--- /dev/null
++++ b/src/deployments/applicationUrl.js
+@@ -0,0 +1,16 @@
++import { APPLICATION_URL_SCHEME } from '../config/env'
++
++// The deployed application's address comes only from a deployment's `host`.
++// Nothing here builds a hostname, adds a port or path, or picks a scheme: the
++// scheme is the configured one, and without it there is no link.
++
++// Dot-separated DNS labels (letters, digits, inner hyphens). Rejects schemes,
++// paths, ports, spaces and anything else that could make an unsafe or odd link.
++const HOSTNAME = /^(?=.{1,253}$)[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*$/i
++
++/** { host, url } for a deployment, or null when `host` is missing or not a hostname. `url` is null when no scheme is configured. */
++export function applicationAddress(deployment, scheme = APPLICATION_URL_SCHEME) {
++  const host = typeof deployment?.host === 'string' ? deployment.host.trim() : ''
++  if (!HOSTNAME.test(host)) return null
++  return { host, url: scheme ? `${scheme}://${host}` : null }
++}
+diff --git a/src/deployments/useDevDeployment.js b/src/deployments/useDevDeployment.js
+new file mode 100644
+index 0000000..676d8f0
+--- /dev/null
++++ b/src/deployments/useDevDeployment.js
+@@ -0,0 +1,70 @@
++import { useCallback, useEffect, useState } from 'react'
++import { fetchDeployments } from './deploymentApi'
++import { POLL_INTERVAL_MS, byNewest, isInProgress } from './deployments'
++
++// A build turning READY is not a deployment: the Deployment service creates or
++// updates the application's `dev` deployment a little later. After a READY build
++// this polls GET /deployments/ every few seconds, for a bounded time, until the
++// matching dev deployment shows up and has settled.
++export const WATCH_LIMIT_MS = 2 * 60 * 1000
++
++/** Is this dev deployment the result of `build`? Commit first; else "updated since the build finished". */
++export function isDeploymentOfBuild(deployment, build) {
++  if (build.commit_sha && deployment.commit_sha) return deployment.commit_sha === build.commit_sha
++  const finished = Date.parse(build.finished_at)
++  const updated = Date.parse(deployment.updated_at)
++  return Number.isNaN(finished) || Number.isNaN(updated) ? true : updated >= finished
++}
++
++/**
++ * Watches for the dev deployment of `build` (a READY build, or null).
++ * phase: 'waiting' | 'found' | 'timeout' | 'error'. `deployment` is the matching one when
++ * found; on timeout it is the newest dev deployment, which belongs to an earlier build.
++ * check() starts a fresh bounded watch. Returns { phase, deployment, error, checking, check }.
++ */
++export default function useDevDeployment(applicationId, build) {
++  const [runs, setRuns] = useState(0)
++  const check = useCallback(() => setRuns((n) => n + 1), [])
++  const key = build ? `${applicationId}:${build.request_id}:${runs}` : null
++  const [state, setState] = useState({ key: null })
++
++  useEffect(() => {
++    if (!key) return undefined
++    const controller = new AbortController()
++    const started = Date.now()
++    let timer
++    let listed = false // at least one successful response
++    let latest = null
++
++    const tick = async () => {
++      let settled = false
++      try {
++        const list = await fetchDeployments(applicationId, { signal: controller.signal })
++        if (controller.signal.aborted) return
++        listed = true
++        const dev = list.filter((d) => d.environment === 'dev').sort(byNewest)
++        const match = dev.find((d) => isDeploymentOfBuild(d, build)) ?? null
++        latest = { phase: match ? 'found' : 'waiting', deployment: match ?? dev[0] ?? null, error: null }
++        settled = Boolean(match) && !isInProgress(match)
++      } catch (error) {
++        if (controller.signal.aborted) return
++        latest = { phase: latest?.phase ?? 'waiting', deployment: latest?.deployment ?? null, error }
++      }
++      const expired = Date.now() - started >= WATCH_LIMIT_MS
++      let phase = latest.phase
++      if (!settled && expired && phase !== 'found') phase = listed ? 'timeout' : 'error'
++      setState({ key, ...latest, phase, done: settled || expired })
++      if (!settled && !expired) timer = setTimeout(tick, POLL_INTERVAL_MS)
++    }
++    tick()
++    return () => {
++      controller.abort()
++      clearTimeout(timer)
++    }
++    // `build` is identified by `key`; its fields don't change for a settled build.
++    // eslint-disable-next-line react-hooks/exhaustive-deps
++  }, [key, applicationId])
++
++  const current = state.key === key && key ? state : { phase: 'waiting', deployment: null, error: null, done: false }
++  return { phase: current.phase, deployment: current.deployment, error: current.error, checking: Boolean(key) && !current.done, check }
++}

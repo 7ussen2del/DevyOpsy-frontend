@@ -6,11 +6,13 @@ import { BUILD_PAGE_SIZE, describeBuildError, isActiveBuild, shortId } from '../
 import useBuildHistory from '../applications/useBuildHistory'
 import '../applications/Applications.css'
 import ArtifactItem from '../components/builds/ArtifactItem'
+import DeploymentResult from '../components/deployments/DeploymentResult'
 import BuildItem from '../components/builds/BuildItem'
 import '../components/builds/Builds.css'
 import FormAlert from '../components/forms/FormAlert'
 import { ErrorBlock, LoadingBlock } from '../components/PageState'
 import { fetchArtifacts } from '../deployments/deploymentApi'
+import useDevDeployment from '../deployments/useDevDeployment'
 import { useDocumentTitle, useRequest } from '../hooks'
 import { getErrorMessage } from '../services/errors'
 import { toTimestamp } from '../utils/time'
@@ -70,6 +72,18 @@ export default function BuildsPage() {
   // --- When a running build settles, refresh what depends on it ---------------
   const builds = history.data?.results
   const active = builds?.some(isActiveBuild) ?? false
+  // A build that was queued/running and is now READY starts the watch for its dev deployment.
+  const activeIds = builds ? builds.filter(isActiveBuild).map((b) => b.request_id).join(',') : null
+  const [seenActive, setSeenActive] = useState({ app: application.id, ids: null, ready: null })
+  const sameApp = seenActive.app === application.id
+  if (activeIds !== null && (activeIds !== seenActive.ids || !sameApp)) {
+    const before = new Set(sameApp ? (seenActive.ids ?? '').split(',').filter(Boolean) : [])
+    const nowReady = builds.find((b) => before.has(b.request_id) && b.status === 'READY')
+    setSeenActive({ app: application.id, ids: activeIds, ready: nowReady ?? (sameApp ? seenActive.ready : null) })
+  }
+  const readyBuild = sameApp ? seenActive.ready : null
+  const watch = useDevDeployment(application.id, readyBuild)
+
   const wasActive = useRef(false)
   const { retry: reloadArtifacts } = artifacts
   useEffect(() => {
@@ -162,6 +176,7 @@ export default function BuildsPage() {
     <div className="stack">
       <FormAlert tone="success">{notice}</FormAlert>
       <FormAlert>{triggerError}</FormAlert>
+      {readyBuild && <DeploymentResult applicationId={application.id} watch={watch} />}
 
       <section className="panel" aria-labelledby="builds-title">
         <div className="panel-head">
