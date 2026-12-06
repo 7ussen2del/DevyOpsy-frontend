@@ -17,7 +17,7 @@ export default function ConfirmDialog({ open, title, children, confirmLabel, bus
     <dialog
       ref={ref}
       className="confirm"
-      aria-labelledby="confirm-title"
+      aria-labelledby={titleId}
       onCancel={(event) => {
         event.preventDefault() // we close it ourselves via `open`
         if (!busy) onCancel()
