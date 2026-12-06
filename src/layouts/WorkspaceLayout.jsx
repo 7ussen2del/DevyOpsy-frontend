@@ -60,7 +60,7 @@ export default function WorkspaceLayout() {
   }, [open])
 
   // logout() ends the session (and revokes server-side when a refresh token
-  // exists); RequireAuth then sends the user to the login page.
+  // exists); RequireAuth then sends the user to the landing page.
   const handleLogout = () => {
     logout()
   }

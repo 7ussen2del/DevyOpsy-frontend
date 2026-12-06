@@ -70,15 +70,3 @@ a.app-tab:hover { color: var(--color-heading); }
   .env-row { grid-template-columns: minmax(0, 1fr); padding-bottom: 14px; border-bottom: 1px solid var(--color-border); }
   .env-row .env-remove { height: 36px; justify-self: start; }
 }
-
-/* Redeploy picker (environment variables page) */
-.deploy-choices { display: grid; gap: 10px; border: 0; padding: 0; margin: 0; min-width: 0; }
-.deploy-choice { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border: 1px solid var(--color-border); border-radius: 8px; cursor: pointer; }
-.deploy-choice.is-selected { border-color: var(--color-accent); }
-.deploy-choice input { margin-top: 4px; accent-color: var(--color-accent); }
-.deploy-choice > span { display: grid; gap: 2px; min-width: 0; }
-.deploy-title { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; color: var(--color-heading); font-weight: 600; }
-.deploy-sub { font-size: 0.8125rem; color: var(--color-muted); overflow-wrap: anywhere; }
-.deploy-status { font-family: var(--font-mono); font-size: 0.75rem; font-weight: 500; padding: 1px 8px; border: 1px solid var(--color-border); border-radius: 999px; color: var(--color-muted); }
-.deploy-status.is-healthy { color: var(--color-accent-text); border-color: var(--color-accent); }
-.deploy-status.is-failed { color: var(--color-danger); border-color: var(--color-danger); }

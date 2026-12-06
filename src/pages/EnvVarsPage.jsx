@@ -1,9 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useBlocker, useOutletContext } from 'react-router-dom'
+import { useOutletContext } from 'react-router-dom'
 import { fetchEnvVars, saveEnvVars } from '../applications/applicationsApi'
 import '../applications/Applications.css'
-import RedeployPanel from '../applications/RedeployPanel'
-import ConfirmDialog from '../components/ConfirmDialog'
 import FormAlert from '../components/forms/FormAlert'
 import { EyeIcon, EyeOffIcon } from '../components/icons'
 import { ErrorBlock, LoadingBlock } from '../components/PageState'
@@ -44,14 +42,11 @@ function EnvEditor({ applicationId, initialVars }) {
   const [saving, setSaving] = useState(false)
   const [formError, setFormError] = useState('')
   const [justSaved, setJustSaved] = useState(false)
-  const [saveCount, setSaveCount] = useState(0)
   const inFlight = useRef(false)
   const dirty = signature(rows) !== savedSignature
 
-  // Leaving this page (tabs, sidebar, back/forward) with unsaved edits asks first.
-  const blocker = useBlocker(({ currentLocation, nextLocation }) => dirty && currentLocation.pathname !== nextLocation.pathname)
-
   // Closing or reloading the tab with unsaved edits asks for confirmation.
+  // (In-app navigation is not intercepted; see the README.)
   useEffect(() => {
     if (!dirty) return undefined
     const warn = (event) => {
@@ -105,7 +100,6 @@ function EnvEditor({ applicationId, initialVars }) {
       setSavedSignature(signature(next))
       setErrors({})
       setJustSaved(true)
-      setSaveCount((n) => n + 1)
     } catch (error) {
       setFormError(parseApplicationError(error).formError)
     } finally {
@@ -117,7 +111,6 @@ function EnvEditor({ applicationId, initialVars }) {
   const atLimit = rows.length >= MAX_VARS
 
   return (
-    <div className="stack">
     <section className="panel" aria-labelledby="env-title">
       <div className="panel-head">
         <h2 id="env-title">Environment variables</h2>
@@ -125,8 +118,8 @@ function EnvEditor({ applicationId, initialVars }) {
       </div>
       <div className="panel-body stack">
         <p className="panel-intro">
-          Saving replaces the application&rsquo;s entire set of variables with the list below. Saving does not
-          update running deployments; redeploy them afterwards to apply the changes.
+          Saving replaces the application&rsquo;s entire set of variables with the list below. Changes are stored
+          now but are not applied to a running deployment until it is redeployed.
         </p>
         <FormAlert>{formError}</FormAlert>
         <FormAlert tone="success">{justSaved && !dirty ? 'Environment variables saved.' : ''}</FormAlert>
@@ -208,17 +201,6 @@ function EnvEditor({ applicationId, initialVars }) {
         {dirty && !saving && <span className="panel-meta">Unsaved changes</span>}
       </div>
     </section>
-    {saveCount > 0 && <RedeployPanel applicationId={applicationId} savedCount={saveCount} hasUnsavedChanges={dirty} />}
-    <ConfirmDialog
-      open={blocker.state === 'blocked'}
-      title="Discard unsaved changes?"
-      confirmLabel="Discard changes"
-      onConfirm={() => blocker.proceed?.()}
-      onCancel={() => blocker.reset?.()}
-    >
-      <p>You have unsaved environment variable changes. If you leave this page they will be lost.</p>
-    </ConfirmDialog>
-    </div>
   )
 }
 

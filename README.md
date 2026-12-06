@@ -1,4 +1,4 @@
-# DevyOpsy Frontend #
+# DevyOpsy Frontend
 
 React + Vite (JavaScript) frontend for DevyOpsy.
 
@@ -107,4 +107,4 @@ instead of calling `fetch` directly.
   stored session is re-checked with `GET /user/` on load.
 - `logout()` always clears the local session; the server-side revoke (`/logout/`) needs a
   refresh token, so it is skipped for login sessions. A deliberate logout sends the user to
-  `/` (`signedOutByUser` in the auth context); an expired session sends them to `/login`.#
+  `/` (`signedOutByUser` in the auth context); an expired session sends them to `/login`.
