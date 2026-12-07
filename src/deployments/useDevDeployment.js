@@ -56,7 +56,7 @@ export default function useDevDeployment(applicationId, build) {
       setState({ key, ...latest, phase, done: settled || expired })
       if (!settled && !expired) timer = setTimeout(tick, POLL_INTERVAL_MS)
     }
-    tick()
+    void tick()
     return () => {
       controller.abort()
       clearTimeout(timer)
