@@ -5,6 +5,7 @@ import { shortSha } from '../applications/builds'
 import '../components/builds/Builds.css'
 import DeployArtifactPanel from '../components/deployments/DeployArtifactPanel'
 import '../components/deployments/Deployments.css'
+import ApplicationAddress from '../components/deployments/ApplicationAddress'
 import DeploymentStatusBadge from '../components/deployments/DeploymentStatusBadge'
 import FormAlert from '../components/forms/FormAlert'
 import { ErrorBlock, LoadingBlock } from '../components/PageState'
@@ -24,7 +25,6 @@ function DeploymentRow({ deployment: d, artifact, applicationId }) {
   const meta = [
     commit && `commit ${shortSha(commit)}`,
     digest && `digest ${digest}`,
-    d.host && `host ${d.host}`,
     d.created_at && `created ${formatRelativeTime(d.created_at)}`,
     d.updated_at && `updated ${formatRelativeTime(d.updated_at)}`,
   ].filter(Boolean).join(' · ')
@@ -41,6 +41,8 @@ function DeploymentRow({ deployment: d, artifact, applicationId }) {
         <span className="build-meta">{meta}</span>
         <span className="sr-only">Open deployment details</span>
       </Link>
+      {/* Outside the details link: a link can't contain another link. */}
+      <div className="app-address-line"><ApplicationAddress deployment={d} compact /></div>
     </li>
   )
 }

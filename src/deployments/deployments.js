@@ -30,6 +30,9 @@ export const shortDigest = (digest) => (typeof digest === 'string' ? digest.repl
 /** Newest first; the list endpoint's own order is not documented. */
 export const byNewest = (a, b) => (Date.parse(b.created_at) || 0) - (Date.parse(a.created_at) || 0)
 
+/** The newest `dev` deployment in a list, or null. Never returns a prod deployment. */
+export const latestDevDeployment = (list) => list.filter((d) => d.environment === 'dev').sort(byNewest)[0] ?? null
+
 /**
  * Failed-deployment text from a response body. Covers a 2xx body that reports
  * status FAILED and an error body that carries a deployment's `error_message`.

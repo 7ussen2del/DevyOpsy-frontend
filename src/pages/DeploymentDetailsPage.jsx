@@ -6,6 +6,7 @@ import { Detail } from '../components/builds/Detail'
 import '../components/builds/Builds.css'
 import ConfirmDialog from '../components/ConfirmDialog'
 import '../components/deployments/Deployments.css'
+import ApplicationAddress from '../components/deployments/ApplicationAddress'
 import DeploymentStatusBadge from '../components/deployments/DeploymentStatusBadge'
 import FormAlert from '../components/forms/FormAlert'
 import { ErrorBlock, LoadingBlock } from '../components/PageState'
@@ -13,6 +14,7 @@ import { fetchDeployment, fetchRevisions, redeployDeployment } from '../deployme
 import {
   artifactIdOf, commitSha, describeDeploymentError, imageDigest, imageRepository, imageTag, isInProgress, shortDigest,
 } from '../deployments/deployments'
+import { applicationAddress } from '../deployments/applicationUrl'
 import useLiveRequest from '../deployments/useLiveRequest'
 import { useDocumentTitle } from '../hooks'
 import { applicationPath } from '../routes'
@@ -172,6 +174,11 @@ export default function DeploymentDetailsPage() {
           : <p className="build-note">This deployment failed, and no error message was reported.</p>)}
 
         <div className="deploy-body">
+          <h3 className="detail-section-title">Application URL</h3>
+          {applicationAddress(d)
+            ? <ApplicationAddress deployment={d} />
+            : <p className="build-note">{d.host ? 'The reported host is not a valid hostname, so no address is shown.' : 'No hostname has been reported for this deployment yet.'}</p>}
+
           <dl className="details">
             <Detail label="Deployment ID">{d.id}</Detail>
             <Detail label="Environment">{d.environment}</Detail>
@@ -193,7 +200,6 @@ export default function DeploymentDetailsPage() {
           <dl className="details">
             <Detail label="Namespace">{d.namespace}</Detail>
             <Detail label="Resource name">{d.resource_name}</Detail>
-            <Detail label="Host">{d.host}</Detail>
           </dl>
         </div>
       </section>

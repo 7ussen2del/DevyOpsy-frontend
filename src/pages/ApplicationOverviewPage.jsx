@@ -5,6 +5,7 @@ import { APPLICATION_TYPE_LABELS } from '../applications/buildStatus'
 import '../applications/Applications.css'
 import BuildStatusBadge from '../components/BuildStatusBadge'
 import ConfirmDialog from '../components/ConfirmDialog'
+import ApplicationUrlPanel from '../components/deployments/ApplicationUrlPanel'
 import FormAlert from '../components/forms/FormAlert'
 import { useFlashNotice } from '../hooks'
 import { ROUTES } from '../routes'
@@ -58,6 +59,8 @@ export default function ApplicationOverviewPage() {
   return (
     <div className="stack">
       <FormAlert tone="success">{notice}</FormAlert>
+
+      <ApplicationUrlPanel applicationId={app.id} />
 
       <section className="panel" aria-labelledby="config-title">
         <div className="panel-head"><h2 id="config-title">Configuration</h2></div>

@@ -1,10 +1,11 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useId, useRef } from 'react'
 import './ConfirmDialog.css'
 
 // Modal confirmation built on the native <dialog>: focus is trapped, Escape and
 // the backdrop cancel (`tone="primary"` for non-destructive actions), and focus starts on Cancel so a stray Enter is safe.
 export default function ConfirmDialog({ open, title, children, confirmLabel, busy, error, onConfirm, onCancel, tone = 'danger' }) {
   const ref = useRef(null)
+  const titleId = useId()
 
   useEffect(() => {
     const dialog = ref.current
@@ -26,7 +27,7 @@ export default function ConfirmDialog({ open, title, children, confirmLabel, bus
         if (event.target === ref.current && !busy) onCancel()
       }}
     >
-      <h2 id="confirm-title">{title}</h2>
+      <h2 id={titleId}>{title}</h2>
       <div className="confirm-body">{children}</div>
       {error && <p className="confirm-error" role="alert">{error}</p>}
       <div className="confirm-actions">

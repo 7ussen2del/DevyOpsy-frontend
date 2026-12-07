@@ -39,3 +39,15 @@ a.build-summary:hover .artifact-image { text-decoration: underline; text-underli
   .deploy-form, .deploy-head, .revision-head { padding-inline: 18px; }
   .detail-section-title { padding-inline: 18px; }
 }
+
+/* Deployed application address (host from the Deployment service) */
+.app-address { display: grid; gap: 8px; }
+.app-address-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
+.app-address-host { font-family: var(--font-mono); font-size: 0.9375rem; color: var(--color-heading); overflow-wrap: anywhere; }
+.app-address-note { font-size: 0.8125rem; color: var(--color-muted); max-width: 62ch; }
+.app-address.is-compact .app-address-host { font-size: 0.8125rem; }
+.app-address-line { padding: 0 24px 14px; }
+.deploy-body .app-address { padding: 16px 24px; }
+@media (max-width: 640px) { .app-address-line, .deploy-body .app-address { padding-inline: 18px; } }
+
+.deploy-result-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
