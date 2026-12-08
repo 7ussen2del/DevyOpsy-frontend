@@ -1,4 +1,4 @@
-# DevyOpsy Frontend
+# DevyOpsy Frontend ##
 
 React + Vite (JavaScript) frontend for DevyOpsy.
 
